@@ -197,8 +197,8 @@ const front = frontPages();
 const back = backPages();
 // The first recipe has to open on a right-hand page, which means an even number of pages before it.
 if (front.length % 2) throw new Error(`The front pages come to ${front.length}. They must be an even number so day 1 lands on a right-hand page.`);
-// A printed book has an even number of sides, so a blank page goes before the copyright page if needed.
-if ((front.length + recipes.length + back.length) % 2) back.splice(back.length - 1, 0, "");
+// A printed book has an even number of sides, so a blank page goes at the end if needed.
+if ((front.length + recipes.length + back.length) % 2) back.push("");
 
 const matter = (inner: string, pageNumber: number) => `<div class="page matter${side(pageNumber)}">${inner}</div>`;
 const total = front.length + recipes.length + back.length;
