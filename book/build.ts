@@ -23,7 +23,7 @@ import { join, resolve } from "node:path";
 
 import sharp from "sharp";
 
-import { BOX, SEASONS, SEASON_TOPS } from "../pages/page.ts";
+import { BOX } from "../pages/page.ts";
 
 interface Slot { day: number; label: string; month: number; meal: string }
 interface Ingredient { id: string; name: string }
@@ -36,7 +36,7 @@ const out = join(root, "dist", "book");
 const copy = JSON.parse(readFileSync(join(root, "book", "copy.json"), "utf8"));
 const glyphs: Record<string, number> = JSON.parse(readFileSync(join(root, "recipes", "data", "glyphs.json"), "utf8"));
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-const MEALS = ["breakfast", "lunch", "dinner", "snack"];
+const isEbook = process.argv.includes("--ebook");
 
 const esc = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
@@ -102,33 +102,23 @@ const CSS = `
 .matter .row{display:flex;gap:6px}
 .matter .row i{flex:0 0 44px;font-style:normal;color:#8C968C}
 .matter .group{font-weight:600;letter-spacing:0.4px;margin:0 0 6px;padding-top:2px}
+.matter .quote{font-size:26px;line-height:32px;font-weight:700;letter-spacing:-0.5px;text-align:center}
+.matter .middle{align-items:center}
+.matter .compact p{margin:0 0 8px;font-size:12px;line-height:17px}
+.matter .compact h3{margin:14px 0 6px}
+.matter .compact h3:first-child{margin-top:0}
+.matter .compact .small p{font-size:10.5px;line-height:14px;margin:0 0 6px}
+.matter .compact .small h3{margin:0 0 6px}
 .matter .ruled{flex:1;margin-top:8px;background:repeating-linear-gradient(to bottom,transparent 0,transparent 27px,#B9B9AE 27px,#B9B9AE 28px)}
 `;
 
 const side = (pageNumber: number) => (pageNumber % 2 === 0 ? " verso" : "");
 const paragraphs = (list: string[]) => list.map((text) => `<p>${esc(text)}</p>`).join("\n");
 
-// The season line from the cover and the recipe pages, with the whole year still ahead: no dot, nothing filled in.
-function seasonLine(): string {
-  return `<div class="year"></div>${SEASONS.map((name, index) => `<span class="season on" style="top:${SEASON_TOPS[index]}px"><svg viewBox="0 0 24 24"><use href="#${name}"></use></svg></span>`).join("")}`;
-}
-
+// Bold, Paul Arden style: the book opens on the quote and goes straight into day 1. Page 1 is the quote, page 2 is blank,
+// and day 1 is the next right-hand page. Anything else (title, contents, introduction) is left out on purpose.
 function frontPages(): string[] {
-  const { copyright, how_to_read: how, introduction: intro } = copy;
-  const monthRows = MONTHS.map((month, index) => {
-    const days = recipes.filter((file) => file.slot.month === index + 1).map((file) => file.slot.day);
-    return `<span>${month}</span><span>days ${Math.min(...days)} to ${Math.max(...days)}</span>`;
-  }).join("\n");
-  return [
-    `<div class="box middle"><div class="wordmark">${esc(copy.wordmark)}</div></div>`,
-    ``,
-    `<div class="box"><div style="margin-top:150px" class="wordmark">${esc(copy.wordmark)}</div><div class="subtitle">${esc(copy.subtitle)}</div><div class="authors">${copy.authors.map(esc).join("<br>")}</div></div>${seasonLine()}`,
-    `<div class="box small" style="justify-content:flex-end"><p>${esc(copy.title)}<br>${esc(copy.subtitle)}</p><p>${copy.authors.map(esc).join("<br>")}</p><p>${esc(copyright.line)}</p><p>${esc(copyright.rights)}</p><p>${esc(copyright.isbn)}<br>${esc(copyright.imprint)}</p><h3>${esc(copyright.note_heading)}</h3>${paragraphs(copyright.note)}<p>${esc(copyright.edition)}</p></div>`,
-    `<div class="box"><h2>Contents</h2><div class="contents"><span>${esc(how.heading)}</span><span></span><span>${esc(intro.heading)}</span><span></span>\n${monthRows}\n<span>${esc(copy.index_ingredients_heading)}</span><span></span><span>${esc(copy.index_meals_heading)}</span><span></span><span>${esc(copy.acknowledgements.heading)}</span><span></span><span>${esc(copy.about.heading)}</span><span></span></div></div>`,
-    `<div class="box"><h2>${esc(how.heading)}</h2><p class="lead">${esc(how.lead)}</p><dl>${how.items.map(([term, text]: string[]) => `<dt>${esc(term)}</dt><dd>${esc(text)}</dd>`).join("")}</dl></div>`,
-    `<div class="box"><h2>${esc(intro.heading)}</h2>${paragraphs(intro.paragraphs)}</div>`,
-    `<div class="box"><h3 style="margin-top:0">${esc(intro.rules_heading)}</h3><dl>${intro.rules.map(([term, text]: string[]) => `<dt>${esc(term)}</dt><dd>${esc(text)}</dd>`).join("")}</dl><h3 style="margin-top:28px">${esc(intro.made_heading)}</h3>${paragraphs(intro.made)}</div>`,
-  ];
+  return [`<div class="box middle"><div class="quote">${esc(copy.quote)}</div></div>`, ``];
 }
 
 // Lays index items out in two columns a page, filling each column before starting the next.
@@ -184,26 +174,21 @@ function ingredientIndex(): string[] {
   return indexPages(copy.index_ingredients_heading, copy.index_ingredients_lead, items);
 }
 
-function mealIndex(): string[] {
-  const items: IndexItem[] = [];
-  for (const meal of MEALS) {
-    items.push({ html: `<div class="group"${items.length ? ' style="margin-top:12px"' : ""}>${meal}</div>`, lines: items.length ? 2.2 : 1.5 });
-    for (const { slot, recipe } of recipes.filter((file) => file.slot.meal === meal)) {
-      const [day, month] = slot.label.split(" ");
-      items.push({ html: `<div class="row"><i>${esc(day)} ${esc(month.slice(0, 3))}</i><span>${esc(recipe.title)}</span></div>`, lines: wrap(recipe.title, INDEX_COLUMN - 57) });
-    }
-  }
-  return indexPages(copy.index_meals_heading, "", items);
+// One page for everything that is left: thanks, the authors and the waitlist.
+function lastWordsPage(): string {
+  const { acknowledgements, about, more } = copy;
+  const section = (heading: string, list: string[]) => `<h3>${esc(heading)}</h3>${paragraphs(list)}`;
+  return `<div class="box compact">${section(acknowledgements.heading, acknowledgements.paragraphs)}${section(about.heading, about.paragraphs)}${section(more.heading, more.paragraphs)}</div>`;
+}
+
+// The last page of the book.
+function copyrightPage(): string {
+  const { copyright } = copy;
+  return `<div class="box small" style="justify-content:flex-end"><p>${esc(copy.title)}<br>${esc(copy.subtitle)}</p><p>${copy.authors.map(esc).join("<br>")}</p><p>${esc(copyright.line)}</p><p>${esc(copyright.rights)}</p><p>${esc(copyright.isbn)}<br>${esc(copyright.imprint)}</p><h3>${esc(copyright.note_heading)}</h3>${paragraphs(copyright.note)}<p>${esc(copyright.edition)}</p></div>`;
 }
 
 function backPages(): string[] {
-  const simple = (section: { heading: string; paragraphs: string[] }) => `<div class="box"><h2>${esc(section.heading)}</h2>${paragraphs(section.paragraphs)}</div>`;
-  const notes = Array.from({ length: copy.notes.pages }, (_, index) =>
-    index === 0
-      ? `<div class="box"><h2>${esc(copy.notes.heading)}</h2><p class="lead" style="margin-top:-8px">${esc(copy.notes.lead)}</p><div class="ruled"></div></div>`
-      : `<div class="box"><div class="ruled" style="margin-top:0"></div></div>`,
-  );
-  return [...ingredientIndex(), ...mealIndex(), simple(copy.acknowledgements), simple(copy.about), simple(copy.more), ...notes];
+  return [...ingredientIndex(), lastWordsPage(), copyrightPage()];
 }
 
 // ---------- put it together ----------
@@ -253,7 +238,7 @@ function print(html: string, pdf: string) {
 
 console.log(`Built ${total} pages: ${front.length} front, ${recipes.length} recipes, ${back.length} back.`);
 
-if (process.argv.includes("--ebook")) {
+if (isEbook) {
   // Pictures at twice the size they show on a screen, which keeps the whole book small enough to serve from the site.
   const work = mkdtempSync(join(tmpdir(), "seasoned-ebook-"));
   mkdirSync(join(work, "pictures"));
