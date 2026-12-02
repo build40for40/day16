@@ -28,8 +28,9 @@ const PAGES = pagesArg > -1 ? Number(process.argv[pagesArg + 1]) : 376;
 if (!Number.isInteger(PAGES) || PAGES < 32) throw new Error("--pages must be a whole number of at least 32, the paperback minimum.");
 
 const BLEED = 3.175;
-const TRIM_W = 148;
-const TRIM_H = 210;
+// Lulu's own cover template for A5 gives the trim as 5.83 x 8.27 in (148.08 x 210.06 mm) and a 325.55 x 216.41 mm sheet.
+const TRIM_W = 148.08;
+const TRIM_H = 210.06;
 const SPINE = Math.round((PAGES / 17.48 + 1.524) * 100) / 100;
 const WIDTH = +(BLEED * 2 + TRIM_W * 2 + SPINE).toFixed(2);
 const HEIGHT = +(BLEED * 2 + TRIM_H).toFixed(2);
