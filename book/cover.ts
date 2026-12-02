@@ -35,18 +35,21 @@ const WIDTH = +(BLEED * 2 + TRIM_W * 2 + SPINE).toFixed(2);
 const HEIGHT = +(BLEED * 2 + TRIM_H).toFixed(2);
 const FRONT = +(BLEED + TRIM_W + SPINE).toFixed(2); // where the front cover's trim edge starts
 const SAFE = 14; // a little more than Lulu's 12.7 mm
-// The barcode file is 180 x 122.4 units with the bars inside an 18 unit margin. Sized so the bars measure 36.8 mm wide and
-// 22 mm tall, it is lined up so the bars and digits sit on the safe margin and the logo beside it is the same height.
-const BAR_W = 46;
-const BAR_MARGIN = (18 / 180) * BAR_W;
-const BAR_VISIBLE_H = ((122.4 - 36) / 180) * BAR_W;
+// The barcode file is 180 x 122.4 units with white space around the bars. Measured on a render, the ink (bars and digits) runs from
+// x 19.75 to 150.5 and y 17.9 to 104.5. It is sized to GS1's 100% size for an EAN-13 (37.3 mm wide) and placed so that ink,
+// not the file's edge, lines up with the right edge of the paintings and sits on the same 14 mm bottom margin as everything else.
+const BAR_INK_W = 37.3;
+const BAR_UNIT = BAR_INK_W / (150.5 - 19.75);
+const BAR_W = 180 * BAR_UNIT;
+const BAR_RIGHT_GAP = (180 - 150.5) * BAR_UNIT;
+const BAR_BOTTOM_GAP = (122.4 - 104.5) * BAR_UNIT;
 
 const esc = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 // One painting, the recipe for day 1. The book opens on it.
 const PICTURE = "01-01";
 
-const NAMES = `${copy.authors.slice(0, -1).join(", ")} and ${copy.authors.at(-1)}`;
+const NAMES = `${copy.authors.slice(0, -1).join(", ")}, and ${copy.authors.at(-1)}`;
 
 // One painting for each season on the back, labelled with the hairline season icon from the recipe pages.
 const SEASON_COLOURS = [
@@ -104,11 +107,11 @@ body{margin:0;background:#FBF7EF}
 
 .back .body{position:absolute;left:${mm(SAFE)};top:${mm(12.4)};width:${mm(TRIM_W - SAFE * 2 - 8)}}
 .back .body p{margin:0 0 3.6mm;font-size:4.4mm;line-height:6.4mm;font-weight:400;text-wrap:balance}
-.back .seasons{position:absolute;left:${mm(SAFE)};top:${mm(69.2)};width:${mm(TRIM_W - SAFE * 2)};display:grid;grid-template-columns:1fr 1fr;gap:${mm(5)} ${mm(4)}}
+.back .seasons{position:absolute;left:${mm(SAFE)};top:${mm(68.65)};width:${mm(TRIM_W - SAFE * 2)};display:grid;grid-template-columns:1fr 1fr;gap:${mm(5)} ${mm(4)}}
 .back .seasons img{display:block;width:100%;aspect-ratio:700/460;object-fit:cover}
 .back .seasons span{display:flex;align-items:center;gap:${mm(1.6)};margin-top:${mm(1.8)};font-size:2.8mm;line-height:3.6mm;font-weight:300;color:#4B5A4E}
 .back .seasons svg{width:${mm(4)};height:${mm(4)};fill:none;stroke:#1E2A22;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
-.back .barcode{position:absolute;right:${mm(SAFE - BAR_MARGIN)};bottom:${mm(SAFE - BAR_MARGIN)};width:${mm(BAR_W)};display:block}
+.back .barcode{position:absolute;right:${mm(+(SAFE - BAR_RIGHT_GAP).toFixed(2))};bottom:${mm(+(SAFE - BAR_BOTTOM_GAP).toFixed(2))};width:${mm(+BAR_W.toFixed(2))};display:block}
 
 .spine{display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:${mm(SAFE)} 0}
 .spine .name{writing-mode:vertical-rl;font-size:${mm(Math.min(13, SPINE - BLEED * 2 - 3))};line-height:1;font-weight:700;letter-spacing:-0.035em;white-space:nowrap}
