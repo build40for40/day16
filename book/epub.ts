@@ -18,7 +18,7 @@ import type { RecipeFile } from "../pages/page.ts";
 const root = resolve(import.meta.dirname, "..");
 const copy = JSON.parse(readFileSync(join(root, "book", "copy.json"), "utf8"));
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-// The ISBN belongs to the printed book, so the ebook has an id of its own.
+// The ebook has an id of its own.
 const ID = "urn:uuid:6bcec68e-81b0-4ea9-8a1e-d86d8ffc5060";
 
 const esc = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -161,7 +161,7 @@ writeFileSync(
 <dc:title>${esc(`${copy.title}: ${copy.subtitle}`)}</dc:title>
 <dc:language>en-GB</dc:language>
 ${copy.authors.map((author: string) => `<dc:creator>${esc(author)}</dc:creator>`).join("\n")}
-<dc:publisher>40 for 40 Ltd</dc:publisher>
+<dc:publisher>40 for 40 Limited</dc:publisher>
 <meta property="dcterms:modified">${new Date().toISOString().replace(/\.\d+Z$/, "Z")}</meta>
 </metadata>
 <manifest>
