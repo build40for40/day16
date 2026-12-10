@@ -8,7 +8,7 @@
 //
 // The sheet is A5 trim (148 x 210 mm) plus Lulu's 3.175 mm bleed on every side, and a spine from Lulu's paperback formula:
 // pages / 17.48 + 1.524 mm. Lulu says to keep text at least 12.7 mm inside the trim and 3.175 mm inside the spine edges.
-// The ISBN barcode (book/assets/isbn-barcode.svg, on the cover colour) goes bottom right of the back cover, level with the logo.
+// There is no ISBN, so no barcode. The back cover is the words and the four paintings.
 // The words are in book/copy.json (title, subtitle, authors). A spine over 80 pages can carry text.
 
 import { execFileSync } from "node:child_process";
@@ -36,14 +36,6 @@ const WIDTH = +(BLEED * 2 + TRIM_W * 2 + SPINE).toFixed(2);
 const HEIGHT = +(BLEED * 2 + TRIM_H).toFixed(2);
 const FRONT = +(BLEED + TRIM_W + SPINE).toFixed(2); // where the front cover's trim edge starts
 const SAFE = 14; // a little more than Lulu's 12.7 mm
-// The barcode file is 180 x 122.4 units with white space around the bars. Measured on a render, the ink (bars and digits) runs from
-// x 19.75 to 150.5 and y 17.9 to 104.5. It is sized to GS1's 100% size for an EAN-13 (37.3 mm wide) and placed so that ink,
-// not the file's edge, lines up with the right edge of the paintings and sits on the same 14 mm bottom margin as everything else.
-const BAR_INK_W = 37.3;
-const BAR_UNIT = BAR_INK_W / (150.5 - 19.75);
-const BAR_W = 180 * BAR_UNIT;
-const BAR_RIGHT_GAP = (180 - 150.5) * BAR_UNIT;
-const BAR_BOTTOM_GAP = (122.4 - 104.5) * BAR_UNIT;
 
 const esc = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
@@ -80,8 +72,6 @@ const mono = readFileSync(join(root, "book", "assets", "40for40-logo.svg"), "utf
   .replace(/viewBox="[^"]*"/, 'viewBox="90 289 600 175"')
   .replace(/preserveAspectRatio="[^"]*"/, "");
 writeFileSync(join(out, "cover", "logo.svg"), mono);
-// The barcode comes on white. The cover is cream, so its white background is swapped for the cover colour: dark bars on a light ground still scan.
-writeFileSync(join(out, "cover", "isbn-barcode.svg"), readFileSync(join(root, "book", "assets", "isbn-barcode.svg"), "utf8").replace("rgb(100%,100%,100%)", "#FBF7EF"));
 
 const mm = (value: number) => `${value}mm`;
 const html = `<!doctype html>
@@ -112,7 +102,6 @@ body{margin:0;background:#FBF7EF}
 .back .seasons img{display:block;width:100%;aspect-ratio:700/460;object-fit:cover}
 .back .seasons span{display:flex;align-items:center;gap:${mm(1.6)};margin-top:${mm(1.8)};font-size:2.8mm;line-height:3.6mm;font-weight:300;color:#4B5A4E}
 .back .seasons svg{width:${mm(4)};height:${mm(4)};fill:none;stroke:#1E2A22;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
-.back .barcode{position:absolute;right:${mm(+(SAFE - BAR_RIGHT_GAP).toFixed(2))};bottom:${mm(+(SAFE - BAR_BOTTOM_GAP).toFixed(2))};width:${mm(+BAR_W.toFixed(2))};display:block}
 
 .spine{display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:${mm(SAFE)} 0}
 .spine .name{writing-mode:vertical-rl;font-size:${mm(Math.min(13, SPINE - BLEED * 2 - 3))};line-height:1;font-weight:700;letter-spacing:-0.035em;white-space:nowrap}
@@ -127,7 +116,6 @@ ${ICONS}
   <div class="panel back">
     <div class="body">${BACK_PARAGRAPHS.map((text) => `<p>${esc(text)}</p>`).join("")}</div>
     <div class="seasons">${SEASON_COLOURS.map(({ name, file }) => `<div><img src="cover/${file}.jpg" alt=""><span><svg viewBox="0 0 24 24"><use href="#${name}"></use></svg>${name[0].toUpperCase()}${name.slice(1)}</span></div>`).join("")}</div>
-    <img class="barcode" src="cover/isbn-barcode.svg" alt="ISBN 978-1-291-41537-7">
   </div>
   <div class="spine">
     <div class="name">${esc(copy.title)}</div>

@@ -184,7 +184,7 @@ function lastWordsPage(): string {
 // The last page of the book.
 function copyrightPage(): string {
   const { copyright } = copy;
-  return `<div class="box small" style="justify-content:flex-end"><p>${esc(copy.title)}<br>${esc(copy.subtitle)}</p><p>${copy.authors.map(esc).join("<br>")}</p><p>${esc(copyright.line)}</p><p>${esc(copyright.rights)}</p><p>${esc(copyright.isbn)}<br>${esc(copyright.imprint)}</p><h3>${esc(copyright.note_heading)}</h3>${paragraphs(copyright.note)}<p>${esc(copyright.edition)}</p></div>`;
+  return `<div class="box small" style="justify-content:flex-end"><p>${esc(copy.title)}<br>${esc(copy.subtitle)}</p><p>${copy.authors.map(esc).join("<br>")}</p><p>${esc(copyright.line)}</p><p>${esc(copyright.rights)}</p><p>${esc(copyright.publisher)}</p><h3>${esc(copyright.note_heading)}</h3>${paragraphs(copyright.note)}<p>${esc(copyright.edition)}</p></div>`;
 }
 
 function backPages(): string[] {
